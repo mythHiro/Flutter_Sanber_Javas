@@ -49,3 +49,6 @@ app.*.map.json
 android/.gradle/
 android/app/build/
 android/build/
+
+# Hive test database
+test_hive/

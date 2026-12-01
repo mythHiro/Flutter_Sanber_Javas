@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,6 +10,65 @@ import '../controllers/wishlist_controller.dart';
 class WishlistView extends GetView<WishlistController> {
   const WishlistView({super.key});
 
+  Future<void> _showClearConfirmation(BuildContext context) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: isDark
+            ? AppColors.darkSurfaceCard
+            : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: const Row(
+          children: [
+            Icon(
+              Icons.delete_sweep_rounded,
+              color: AppColors.error,
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Clear Wishlist?',
+                style: TextStyle(fontSize: 18),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Apakah kamu yakin ingin menghapus semua produk dari Wishlist? '
+          'Tindakan ini tidak dapat dibatalkan.',
+          style: TextStyle(
+            color: isDark
+                ? AppColors.darkTextSecondary
+                : AppColors.lightTextSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Get.back(result: true),
+            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+            label: const Text('Hapus Semua'),
+          ),
+        ],
+      ),
+      barrierDismissible: false,
+    );
+
+    if (confirmed == true) {
+      await controller.clearWishlist();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -16,14 +76,41 @@ class WishlistView extends GetView<WishlistController> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 20,
+          ),
           onPressed: () => Get.back(),
         ),
-        title: const Text('Wishlist Favorit'),
+        title: Obx(
+          () => Text(
+            'Wishlist (${controller.wishlistProducts.length})',
+          ),
+        ),
         actions: [
+          Obx(() {
+            if (controller.wishlistProducts.isEmpty) {
+              return const SizedBox.shrink();
+            }
+
+            return IconButton(
+              tooltip: 'Clear All Wishlist',
+              icon: const Icon(
+                Icons.delete_sweep_rounded,
+                color: AppColors.error,
+              ),
+              onPressed: () => _showClearConfirmation(context),
+            );
+          }),
           Container(
-            margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            margin: const EdgeInsets.symmetric(
+              vertical: 12,
+              horizontal: 8,
+            ),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 4,
+            ),
             decoration: BoxDecoration(
               color: AppColors.success.withAlpha(30),
               borderRadius: BorderRadius.circular(20),
@@ -53,6 +140,12 @@ class WishlistView extends GetView<WishlistController> {
       ),
       body: Obx(() {
         final products = controller.wishlistProducts;
+
+        if (controller.isLoading.value) {
+          return const Center(
+            child: CircularProgressIndicator(),
+          );
+        }
 
         if (products.isEmpty) {
           return Center(
@@ -113,10 +206,14 @@ class WishlistView extends GetView<WishlistController> {
             return Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkSurfaceCard : Colors.white,
+                color: isDark
+                    ? AppColors.darkSurfaceCard
+                    : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  color: isDark
+                      ? AppColors.darkBorder
+                      : AppColors.lightBorder,
                 ),
               ),
               child: Row(
@@ -213,16 +310,6 @@ class WishlistView extends GetView<WishlistController> {
                         ),
                         onPressed: () {
                           controller.removeFromWishlist(product);
-
-                          Get.snackbar(
-                            'Dihapus',
-                            '${product.name} dihapus dari wishlist.',
-                            snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: AppColors.darkSurfaceCard,
-                            colorText: Colors.white,
-                            margin: const EdgeInsets.all(16),
-                            borderRadius: 12,
-                          );
                         },
                       ),
                       InkWell(

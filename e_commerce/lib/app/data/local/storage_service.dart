@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/product_model.dart';
+import 'hive_boxes.dart';
 
 class StorageService extends GetxService {
   late SharedPreferences _prefs;
@@ -18,11 +21,24 @@ class StorageService extends GetxService {
   // Inisialisasi SharedPreferences dan Hive CE.
   Future<StorageService> init({bool initHive = true}) async {
     _prefs = await SharedPreferences.getInstance();
-
     _isDarkMode.value = _prefs.getBool(_themeKey) ?? false;
 
     if (initHive) {
       await Hive.initFlutter();
+    }
+
+    // Registrasi adapter hanya sekali.
+    if (!Hive.isAdapterRegistered(0)) {
+      Hive.registerAdapter(ProductModelAdapter());
+    }
+
+    // Box dibuka sebelum runApp(), sehingga siap dipakai seluruh fitur.
+    if (!Hive.isBoxOpen(HiveBoxes.products)) {
+      await Hive.openBox<ProductModel>(HiveBoxes.products);
+    }
+
+    if (!Hive.isBoxOpen(HiveBoxes.wishlist)) {
+      await Hive.openBox<ProductModel>(HiveBoxes.wishlist);
     }
 
     return this;
@@ -33,12 +49,9 @@ class StorageService extends GetxService {
     final newTheme = !_isDarkMode.value;
 
     await _prefs.setBool(_themeKey, newTheme);
-
     _isDarkMode.value = newTheme;
-
     Get.changeThemeMode(themeMode);
 
-    // Feedback SnackBar sesuai tema yang aktif.
     Get.snackbar(
       newTheme ? 'Mode Gelap Diaktifkan' : 'Mode Terang Diaktifkan',
       newTheme

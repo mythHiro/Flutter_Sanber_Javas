@@ -1,16 +1,17 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/network/result.dart';
 import '../../../data/models/product_model.dart';
 import '../../../data/repository/product_repository.dart';
-import '../../../core/network/result.dart';
 
 class HomeController extends GetxController {
   final ProductRepository repository;
 
   HomeController({required this.repository});
 
-  // Katalog lokal sebagai fallback ketika API gagal.
+  // Katalog fallback ketika API dan cache belum tersedia.
   final RxList<ProductModel> products = <ProductModel>[
     const ProductModel(
       id: 'nike-air-jordan-1-retro-high',
@@ -80,14 +81,34 @@ class HomeController extends GetxController {
   final selectedCategory = 'Semua'.obs;
   final favoriteIds = <String>{}.obs;
 
-  // State networking.
   final isLoading = false.obs;
   final errorMessage = ''.obs;
 
   @override
   void onInit() {
     super.onInit();
-    fetchProducts();
+    _initialize();
+  }
+
+  // Muat Wishlist terlebih dahulu sebelum mengambil katalog.
+  Future<void> _initialize() async {
+    await loadWishlist();
+    await fetchProducts();
+  }
+
+  // Sinkronkan status favorit dari penyimpanan lokal.
+  Future<void> loadWishlist() async {
+    try {
+      final wishlist = repository.getWishlist();
+
+      favoriteIds.assignAll(
+        wishlist.map((product) => product.id),
+      );
+
+      _syncProductFavoriteStates();
+    } catch (e) {
+      debugPrint('Gagal memuat Wishlist: $e');
+    }
   }
 
   Future<void> fetchProducts() async {
@@ -98,26 +119,46 @@ class HomeController extends GetxController {
       final result = await repository.fetchProducts();
 
       if (result is Success<List<ProductModel>, String>) {
-        final remoteProducts = result.data;
+        final fetchedProducts = result.data;
 
-        products.assignAll(remoteProducts);
+        if (fetchedProducts.isNotEmpty) {
+          products.assignAll(
+            fetchedProducts.map(
+              (product) => product.copyWith(
+                isFavorite: favoriteIds.contains(product.id),
+              ),
+            ),
+          );
+        }
 
-        Get.snackbar(
-          'Katalog Berhasil Diperbarui',
-          'Berhasil mengunduh ${remoteProducts.length} sepatu terbaru dari server!',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: const Color(0xFF10B981),
-          colorText: Colors.white,
-          duration: const Duration(seconds: 2),
-          icon: const Icon(Icons.cloud_done, color: Colors.white),
-        );
+        if (repository.lastFetchUsedCache) {
+          Get.snackbar(
+            'Mode Offline',
+            'Koneksi server tidak tersedia. Katalog dari penyimpanan lokal ditampilkan.',
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: const Color(0xFFEF4444),
+            colorText: Colors.white,
+            duration: const Duration(seconds: 2),
+            icon: const Icon(Icons.cloud_off, color: Colors.white),
+          );
+        } else if (fetchedProducts.isNotEmpty) {
+          Get.snackbar(
+            'Katalog Berhasil Diperbarui',
+            'Berhasil mengambil ${fetchedProducts.length} produk dari server!',
+            snackPosition: SnackPosition.BOTTOM,
+            backgroundColor: const Color(0xFF10B981),
+            colorText: Colors.white,
+            duration: const Duration(seconds: 2),
+            icon: const Icon(Icons.cloud_done, color: Colors.white),
+          );
+        }
       } else if (result is Failure<List<ProductModel>, String>) {
         errorMessage.value = result.error;
 
         if (products.isNotEmpty) {
           Get.snackbar(
             'Mode Offline',
-            'Koneksi server terputus. Menampilkan katalog offline.',
+            'Koneksi server terputus. Katalog fallback ditampilkan.',
             snackPosition: SnackPosition.BOTTOM,
             backgroundColor: const Color(0xFFEF4444),
             colorText: Colors.white,
@@ -126,6 +167,8 @@ class HomeController extends GetxController {
           );
         }
       }
+    } catch (e) {
+      errorMessage.value = 'Gagal memuat katalog: $e';
     } finally {
       isLoading.value = false;
     }
@@ -148,16 +191,70 @@ class HomeController extends GetxController {
     selectedCategory.value = category;
   }
 
-  // Wishlist.
+  // Memeriksa status favorit.
   bool isFavorite(String productId) {
     return favoriteIds.contains(productId);
   }
 
-  void toggleFavorite(String productId) {
-    if (favoriteIds.contains(productId)) {
-      favoriteIds.remove(productId);
-    } else {
+  // Mengubah status favorit sekaligus menyimpannya ke Hive.
+  Future<void> toggleFavorite(String productId) async {
+    final index = products.indexWhere(
+      (product) => product.id == productId,
+    );
+
+    if (index == -1) return;
+
+    final product = products[index];
+
+    try {
+      final isNowFavorite = await repository.toggleWishlist(product);
+
+      if (isNowFavorite) {
+        favoriteIds.add(productId);
+      } else {
+        favoriteIds.remove(productId);
+      }
+
+      products[index] = product.copyWith(
+        isFavorite: isNowFavorite,
+      );
+    } catch (e) {
+      Get.snackbar(
+        'Gagal Memperbarui Wishlist',
+        'Perubahan favorit tidak berhasil disimpan.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+
+      debugPrint('Gagal toggle Wishlist: $e');
+    }
+  }
+
+  // Memperbarui status favorit produk pada katalog.
+  void setFavoriteState(String productId, bool isFavorite) {
+    if (isFavorite) {
       favoriteIds.add(productId);
+    } else {
+      favoriteIds.remove(productId);
+    }
+
+    final index = products.indexWhere(
+      (product) => product.id == productId,
+    );
+
+    if (index != -1) {
+      products[index] = products[index].copyWith(
+        isFavorite: isFavorite,
+      );
+    }
+  }
+
+  void _syncProductFavoriteStates() {
+    for (var i = 0; i < products.length; i++) {
+      final product = products[i];
+
+      products[i] = product.copyWith(
+        isFavorite: favoriteIds.contains(product.id),
+      );
     }
   }
 }
