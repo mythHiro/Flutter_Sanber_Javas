@@ -1,4 +1,3 @@
-
 import 'package:hive_ce/hive.dart';
 
 import 'product_model.dart';
@@ -37,9 +36,7 @@ class CartItemModel {
 
   factory CartItemModel.fromMap(Map<String, dynamic> map) {
     return CartItemModel(
-      product: ProductModel.fromMap(
-        Map<String, dynamic>.from(map['product']),
-      ),
+      product: ProductModel.fromMap(Map<String, dynamic>.from(map['product'])),
       selectedSize: (map['selectedSize'] as num).toInt(),
       quantity: (map['quantity'] as num?)?.toInt() ?? 1,
     );

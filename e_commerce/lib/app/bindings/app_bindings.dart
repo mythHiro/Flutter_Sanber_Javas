@@ -10,6 +10,8 @@ import '../data/models/product_model.dart';
 import '../data/remote/product_remote_datasource.dart';
 import '../data/repository/product_repository.dart';
 import '../modules/cart/controllers/cart_controller.dart';
+import '../data/local/order_local_datasource.dart';
+import '../data/models/order_model.dart';
 
 class AppBinding extends Bindings {
   @override
@@ -47,7 +49,15 @@ class AppBinding extends Bindings {
       permanent: true,
     );
 
-    // 6. Cart Controller
+    // 6. Order Local Data Source
+    Get.put<OrderLocalDataSource>(
+      OrderLocalDataSourceImpl(
+        ordersBox: Hive.box<OrderModel>(HiveBoxes.orders),
+      ),
+      permanent: true,
+    );
+
+    // 7. Cart Controller
     Get.put<CartController>(
       CartController(localDataSource: Get.find<CartLocalDataSource>()),
       permanent: true,

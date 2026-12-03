@@ -1,4 +1,4 @@
-﻿import 'package:hive_ce/hive.dart';
+import 'package:hive_ce/hive.dart';
 
 import '../models/product_model.dart';
 
@@ -47,9 +47,7 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
   @override
   List<ProductModel> getCachedProducts() {
     return productsBox.values.map((product) {
-      return product.copyWith(
-        isFavorite: isFavorite(product.id),
-      );
+      return product.copyWith(isFavorite: isFavorite(product.id));
     }).toList();
   }
 
@@ -98,10 +96,7 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
 
     for (final product in cachedProducts) {
       if (product.isFavorite) {
-        await productsBox.put(
-          product.id,
-          product.copyWith(isFavorite: false),
-        );
+        await productsBox.put(product.id, product.copyWith(isFavorite: false));
       }
     }
   }

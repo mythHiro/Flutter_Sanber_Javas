@@ -1,4 +1,3 @@
-
 import 'package:get/get.dart';
 
 import '../../../data/repository/product_repository.dart';

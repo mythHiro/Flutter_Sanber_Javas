@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -11,10 +10,7 @@ class WishlistController extends GetxController {
   final ProductRepository repository;
   final CartController cartController;
 
-  WishlistController({
-    required this.repository,
-    required this.cartController,
-  });
+  WishlistController({required this.repository, required this.cartController});
 
   final RxList<ProductModel> wishlistProducts = <ProductModel>[].obs;
   final isLoading = false.obs;
@@ -46,9 +42,7 @@ class WishlistController extends GetxController {
     try {
       await repository.removeFromWishlist(product.id);
 
-      wishlistProducts.removeWhere(
-        (item) => item.id == product.id,
-      );
+      wishlistProducts.removeWhere((item) => item.id == product.id);
 
       _syncHomeFavorite(product.id, false);
 
@@ -99,10 +93,7 @@ class WishlistController extends GetxController {
 
   void _syncHomeFavorite(String productId, bool isFavorite) {
     if (Get.isRegistered<HomeController>()) {
-      Get.find<HomeController>().setFavoriteState(
-        productId,
-        isFavorite,
-      );
+      Get.find<HomeController>().setFavoriteState(productId, isFavorite);
     }
   }
 

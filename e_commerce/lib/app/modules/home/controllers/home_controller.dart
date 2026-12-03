@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -101,9 +100,7 @@ class HomeController extends GetxController {
     try {
       final wishlist = repository.getWishlist();
 
-      favoriteIds.assignAll(
-        wishlist.map((product) => product.id),
-      );
+      favoriteIds.assignAll(wishlist.map((product) => product.id));
 
       _syncProductFavoriteStates();
     } catch (e) {
@@ -198,9 +195,7 @@ class HomeController extends GetxController {
 
   // Mengubah status favorit sekaligus menyimpannya ke Hive.
   Future<void> toggleFavorite(String productId) async {
-    final index = products.indexWhere(
-      (product) => product.id == productId,
-    );
+    final index = products.indexWhere((product) => product.id == productId);
 
     if (index == -1) return;
 
@@ -215,9 +210,7 @@ class HomeController extends GetxController {
         favoriteIds.remove(productId);
       }
 
-      products[index] = product.copyWith(
-        isFavorite: isNowFavorite,
-      );
+      products[index] = product.copyWith(isFavorite: isNowFavorite);
     } catch (e) {
       Get.snackbar(
         'Gagal Memperbarui Wishlist',
@@ -237,14 +230,10 @@ class HomeController extends GetxController {
       favoriteIds.remove(productId);
     }
 
-    final index = products.indexWhere(
-      (product) => product.id == productId,
-    );
+    final index = products.indexWhere((product) => product.id == productId);
 
     if (index != -1) {
-      products[index] = products[index].copyWith(
-        isFavorite: isFavorite,
-      );
+      products[index] = products[index].copyWith(isFavorite: isFavorite);
     }
   }
 

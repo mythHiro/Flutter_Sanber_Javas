@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -15,24 +14,14 @@ class WishlistView extends GetView<WishlistController> {
 
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
-        backgroundColor: isDark
-            ? AppColors.darkSurfaceCard
-            : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        backgroundColor: isDark ? AppColors.darkSurfaceCard : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Row(
           children: [
-            Icon(
-              Icons.delete_sweep_rounded,
-              color: AppColors.error,
-            ),
+            Icon(Icons.delete_sweep_rounded, color: AppColors.error),
             SizedBox(width: 10),
             Expanded(
-              child: Text(
-                'Clear Wishlist?',
-                style: TextStyle(fontSize: 18),
-              ),
+              child: Text('Clear Wishlist?', style: TextStyle(fontSize: 18)),
             ),
           ],
         ),
@@ -76,16 +65,11 @@ class WishlistView extends GetView<WishlistController> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Get.back(),
         ),
         title: Obx(
-          () => Text(
-            'Wishlist (${controller.wishlistProducts.length})',
-          ),
+          () => Text('Wishlist (${controller.wishlistProducts.length})'),
         ),
         actions: [
           Obx(() {
@@ -103,14 +87,8 @@ class WishlistView extends GetView<WishlistController> {
             );
           }),
           Container(
-            margin: const EdgeInsets.symmetric(
-              vertical: 12,
-              horizontal: 8,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: 10,
-              vertical: 4,
-            ),
+            margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.success.withAlpha(30),
               borderRadius: BorderRadius.circular(20),
@@ -142,9 +120,7 @@ class WishlistView extends GetView<WishlistController> {
         final products = controller.wishlistProducts;
 
         if (controller.isLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Center(child: CircularProgressIndicator());
         }
 
         if (products.isEmpty) {
@@ -206,14 +182,10 @@ class WishlistView extends GetView<WishlistController> {
             return Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark
-                    ? AppColors.darkSurfaceCard
-                    : Colors.white,
+                color: isDark ? AppColors.darkSurfaceCard : Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: isDark
-                      ? AppColors.darkBorder
-                      : AppColors.lightBorder,
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                 ),
               ),
               child: Row(

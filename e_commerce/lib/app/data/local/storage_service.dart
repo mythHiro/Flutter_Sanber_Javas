@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -7,6 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product_model.dart';
 import '../models/cart_item_model.dart';
 import 'hive_boxes.dart';
+
+import '../models/order_item_model.dart';
+import '../models/order_model.dart';
 
 class StorageService extends GetxService {
   late SharedPreferences _prefs;
@@ -39,6 +41,16 @@ class StorageService extends GetxService {
       Hive.registerAdapter(CartItemModelAdapter());
     }
 
+    // Registrasi adapter OrderItemModel (typeId: 2).
+    if (!Hive.isAdapterRegistered(2)) {
+      Hive.registerAdapter(OrderItemModelAdapter());
+    }
+
+    // Registrasi adapter OrderModel (typeId: 3).
+    if (!Hive.isAdapterRegistered(3)) {
+      Hive.registerAdapter(OrderModelAdapter());
+    }
+
     // Membuka box katalog produk.
     if (!Hive.isBoxOpen(HiveBoxes.products)) {
       await Hive.openBox<ProductModel>(HiveBoxes.products);
@@ -52,6 +64,11 @@ class StorageService extends GetxService {
     // Membuka box Cart.
     if (!Hive.isBoxOpen(HiveBoxes.cart)) {
       await Hive.openBox<CartItemModel>(HiveBoxes.cart);
+    }
+
+    // Membuka box riwayat pesanan.
+    if (!Hive.isBoxOpen(HiveBoxes.orders)) {
+      await Hive.openBox<OrderModel>(HiveBoxes.orders);
     }
 
     return this;

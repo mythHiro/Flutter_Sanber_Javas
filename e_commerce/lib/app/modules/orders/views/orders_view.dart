@@ -1,58 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import 'package:e_commerce/app/core/theme/app_colors.dart';
 import 'package:e_commerce/app/routes/app_pages.dart';
+
 import '../controllers/orders_controller.dart';
 
 class OrdersView extends GetView<OrdersController> {
   const OrdersView({super.key});
 
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'Diproses':
+        return AppColors.warning;
+      case 'Dikirim':
+        return AppColors.primary;
+      case 'Selesai':
+        return AppColors.success;
+      default:
+        return Colors.grey;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final selectedTab = 0.obs;
-
-    final filterTabs = ['Semua', 'Diproses', 'Dikirim', 'Selesai'];
-
-    // Data mockup riwayat pesanan (persiapan Cloud Firestore)
-    final mockOrders = [
-      {
-        'id': 'ORD-20261020-001',
-        'date': '20 Okt 2026, 10:30 WIB',
-        'status': 'Diproses',
-        'statusColor': AppColors.warning,
-        'title': 'Nike Air Jordan 1 Retro High',
-        'size': 42,
-        'qty': 1,
-        'total': 'Rp 2.499.000',
-        'image':
-            'https://images.unsplash.com/photo-1552346154-21d32810aba3?w=500&q=80',
-      },
-      {
-        'id': 'ORD-20261018-088',
-        'date': '18 Okt 2026, 14:20 WIB',
-        'status': 'Dikirim',
-        'statusColor': AppColors.primary,
-        'title': 'Puma Suede Classic XXI Black',
-        'size': 40,
-        'qty': 1,
-        'total': 'Rp 1.099.000',
-        'image':
-            'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=500&q=80',
-      },
-      {
-        'id': 'ORD-20261014-042',
-        'date': '14 Okt 2026, 09:15 WIB',
-        'status': 'Selesai',
-        'statusColor': AppColors.success,
-        'title': 'Adidas Ultraboost Light Running',
-        'size': 41,
-        'qty': 1,
-        'total': 'Rp 2.899.000',
-        'image':
-            'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=500&q=80',
-      },
-    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -72,20 +44,21 @@ class OrdersView extends GetView<OrdersController> {
       ),
       body: Column(
         children: [
-          // Filter Status Pesanan (Horizontal Chips)
-          Container(
+          // Filter status pesanan.
+          SizedBox(
             height: 48,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: filterTabs.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 8),
-              itemBuilder: (context, index) {
-                return Obx(() {
-                  final isSelected = selectedTab.value == index;
+            child: Obx(
+              () => ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: controller.filterTabs.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final isSelected = controller.selectedTab.value == index;
+
                   return InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    onTap: () => selectedTab.value = index,
+                    onTap: () => controller.selectedTab.value = index,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -108,7 +81,7 @@ class OrdersView extends GetView<OrdersController> {
                       ),
                       child: Center(
                         child: Text(
-                          filterTabs[index],
+                          controller.filterTabs[index],
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: isSelected
@@ -124,194 +97,290 @@ class OrdersView extends GetView<OrdersController> {
                       ),
                     ),
                   );
-                });
-              },
+                },
+              ),
             ),
           ),
+
           const SizedBox(height: 12),
 
-          // Daftar Kartu Invoice Pesanan
+          // Daftar pesanan dari Hive.
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: mockOrders.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 14),
-              itemBuilder: (context, index) {
-                final order = mockOrders[index];
-                final statusColor = order['statusColor'] as Color;
+            child: Obx(() {
+              final visibleOrders = controller.filteredOrders;
 
-                return Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkSurfaceCard : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isDark
-                          ? AppColors.darkBorder
-                          : AppColors.lightBorder,
+              if (visibleOrders.isEmpty) {
+                return _buildEmptyState(isDark);
+              }
+
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: visibleOrders.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 14),
+                itemBuilder: (context, index) {
+                  final order = visibleOrders[index];
+                  final statusColor = _getStatusColor(order.status);
+                  final hasItems = order.items.isNotEmpty;
+
+                  final firstItem = hasItems ? order.items.first : null;
+
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppColors.darkSurfaceCard : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isDark
+                            ? AppColors.darkBorder
+                            : AppColors.lightBorder,
+                      ),
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Header Kartu: No Invoice & Status Badge
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.receipt_outlined, size: 16),
-                              const SizedBox(width: 6),
-                              Text(
-                                order['id'] as String,
-                                style: const TextStyle(
-                                  fontSize: 13,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Header invoice dan status.
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.receipt_outlined, size: 16),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      order.id,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: statusColor.withAlpha(25),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                order.status,
+                                style: TextStyle(
+                                  color: statusColor,
+                                  fontSize: 11,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
                             ),
-                            decoration: BoxDecoration(
-                              color: statusColor.withAlpha(25),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              order['status'] as String,
-                              style: TextStyle(
-                                color: statusColor,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        order['date'] as String,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: isDark
-                              ? AppColors.darkTextMuted
-                              : AppColors.lightTextMuted,
+                          ],
                         ),
-                      ),
-                      const Divider(height: 20),
 
-                      // Item Ringkasan
-                      Row(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              width: 64,
-                              height: 64,
-                              color: isDark
-                                  ? const Color(0xFF1E293B)
-                                  : const Color(0xFFF1F5F9),
-                              child: Image.network(
-                                order['image'] as String,
-                                fit: BoxFit.cover,
+                        const SizedBox(height: 6),
+
+                        Text(
+                          controller.formatOrderDate(order.createdAt),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isDark
+                                ? AppColors.darkTextMuted
+                                : AppColors.lightTextMuted,
+                          ),
+                        ),
+
+                        const Divider(height: 20),
+
+                        // Ringkasan produk pertama.
+                        Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                width: 64,
+                                height: 64,
+                                color: isDark
+                                    ? const Color(0xFF1E293B)
+                                    : const Color(0xFFF1F5F9),
+                                child: firstItem != null
+                                    ? Image.network(
+                                        firstItem.product.imageUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder:
+                                            (context, error, stackTrace) {
+                                              return const Icon(
+                                                Icons
+                                                    .image_not_supported_outlined,
+                                                color: Colors.grey,
+                                              );
+                                            },
+                                      )
+                                    : const Icon(
+                                        Icons.shopping_bag_outlined,
+                                        color: Colors.grey,
+                                      ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
+
+                            const SizedBox(width: 12),
+
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    firstItem?.product.name ??
+                                        'Produk tidak tersedia',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark
+                                          ? AppColors.darkTextPrimary
+                                          : AppColors.lightTextPrimary,
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 4),
+
+                                  Text(
+                                    firstItem != null
+                                        ? 'Size ${firstItem.selectedSize} • ${order.totalItems} Barang'
+                                        : 'Tidak ada item',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? AppColors.darkTextSecondary
+                                          : AppColors.lightTextSecondary,
+                                    ),
+                                  ),
+
+                                  if (order.items.length > 1) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '+ ${order.items.length - 1} produk lainnya',
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 14),
+
+                        // Total pembayaran dan tombol lacak.
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  order['title'] as String,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  'Total Belanja',
                                   style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? AppColors.darkTextPrimary
-                                        : AppColors.lightTextPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Size ${order['size']} • ${order['qty']} Barang',
-                                  style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 11,
                                     color: isDark
                                         ? AppColors.darkTextSecondary
                                         : AppColors.lightTextSecondary,
                                   ),
                                 ),
+                                Text(
+                                  controller.formatCurrency(order.totalAmount),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
 
-                      // Footer Kartu: Total Bayar & Aksi Tombol
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Total Belanja',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isDark
-                                      ? AppColors.darkTextSecondary
-                                      : AppColors.lightTextSecondary,
+                            OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
                               ),
-                              Text(
-                                order['total'] as String,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                          OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 8,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
+                              onPressed: () {
+                                Get.snackbar(
+                                  'Lacak Pesanan',
+                                  'Pesanan ${order.id} sedang dalam status ${order.status}.',
+                                  snackPosition: SnackPosition.BOTTOM,
+                                  backgroundColor: AppColors.primary,
+                                  colorText: Colors.white,
+                                  margin: const EdgeInsets.all(16),
+                                  borderRadius: 12,
+                                );
+                              },
+                              child: const Text('Lacak Pesanan'),
                             ),
-                            onPressed: () {
-                              Get.snackbar(
-                                'Lacak Pesanan',
-                                'Pesanan ${order['id']} sedang dalam status ${order['status']}.',
-                                snackPosition: SnackPosition.BOTTOM,
-                                backgroundColor: AppColors.primary,
-                                colorText: Colors.white,
-                                margin: const EdgeInsets.all(16),
-                                borderRadius: 12,
-                              );
-                            },
-                            child: const Text('Lacak Pesanan'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              );
+            }),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(bool isDark) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 64,
+              color: isDark ? Colors.white38 : Colors.black26,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Belum Ada Pesanan',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Pesanan yang kamu buat akan muncul di halaman ini.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

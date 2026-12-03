@@ -1,4 +1,3 @@
-
 import 'package:hive_ce/hive.dart';
 
 import '../models/cart_item_model.dart';
@@ -16,9 +15,7 @@ abstract class CartLocalDataSource {
 class CartLocalDataSourceImpl implements CartLocalDataSource {
   final Box<CartItemModel> cartBox;
 
-  CartLocalDataSourceImpl({
-    required this.cartBox,
-  });
+  CartLocalDataSourceImpl({required this.cartBox});
 
   @override
   List<CartItemModel> getCartItems() {

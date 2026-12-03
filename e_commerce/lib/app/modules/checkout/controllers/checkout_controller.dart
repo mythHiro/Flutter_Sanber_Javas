@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../data/local/order_local_datasource.dart';
+import '../../../data/models/order_item_model.dart';
+import '../../../data/models/order_model.dart';
 import '../../cart/controllers/cart_controller.dart';
 import '../../../routes/app_pages.dart';
 
 class CheckoutController extends GetxController {
   final CartController cartController;
+  final OrderLocalDataSource orderLocalDataSource;
 
-  CheckoutController({required this.cartController});
+  CheckoutController({
+    required this.cartController,
+    required this.orderLocalDataSource,
+  });
 
   final formKey = GlobalKey<FormState>();
 
@@ -56,6 +63,12 @@ class CheckoutController extends GetxController {
       default:
         return 'JNE';
     }
+  }
+
+  String get paymentMethodName {
+    return selectedPaymentMethod.value == 0
+        ? 'COD (Bayar di Tempat)'
+        : 'Transfer Bank (BCA / Mandiri)';
   }
 
   int get totalAmount {
@@ -185,23 +198,58 @@ class CheckoutController extends GetxController {
     isProcessing.value = true;
 
     try {
-      // Simulasi pemrosesan pesanan.
+      // Membuat ID dan waktu transaksi.
+      final now = DateTime.now();
+      final orderId = 'ORD-${now.millisecondsSinceEpoch}';
+
+      // Membuat snapshot item agar tidak terpengaruh perubahan cart.
+      final orderItems = cartController.items.map((item) {
+        return OrderItemModel(
+          product: item.product.copyWith(),
+          selectedSize: item.selectedSize,
+          quantity: item.quantity,
+        );
+      }).toList();
+
+      // Membuat data transaksi.
+      final order = OrderModel(
+        id: orderId,
+        createdAt: now,
+        items: orderItems,
+        recipientName: nameController.text.trim(),
+        phone: phoneController.text.trim(),
+        address: addressController.text.trim(),
+        courier: courierName,
+        shippingCost: shippingCost,
+        paymentMethod: paymentMethodName,
+        subtotal: subtotal,
+        tax: tax,
+        discount: discount.value,
+        couponCode: appliedCoupon.value,
+        totalAmount: totalAmount,
+      );
+
+      // Simulasi proses checkout.
       await Future.delayed(const Duration(milliseconds: 700));
 
-      // Kosongkan keranjang setelah pesanan diproses.
+      // Simpan transaksi ke Hive terlebih dahulu.
+      await orderLocalDataSource.saveOrder(order);
+
+      // Cart hanya dikosongkan setelah transaksi berhasil disimpan.
       await cartController.clearCart();
 
+      // Kembali ke halaman riwayat pesanan.
       Get.offAllNamed(Routes.ORDERS);
 
       Get.snackbar(
         'Pesanan Berhasil!',
-        'Pesananmu berhasil dibuat. Terima kasih sudah berbelanja!',
+        'Pesanan $orderId berhasil disimpan.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } catch (error) {
       Get.snackbar(
         'Checkout Gagal',
-        'Terjadi kesalahan saat memproses pesanan.',
+        'Terjadi kesalahan saat menyimpan pesanan. Keranjang tetap tersedia jika penyimpanan gagal.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
