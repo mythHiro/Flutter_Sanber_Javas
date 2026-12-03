@@ -1,9 +1,11 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/product_model.dart';
+import '../models/cart_item_model.dart';
 import 'hive_boxes.dart';
 
 class StorageService extends GetxService {
@@ -27,18 +29,29 @@ class StorageService extends GetxService {
       await Hive.initFlutter();
     }
 
-    // Registrasi adapter hanya sekali.
+    // Registrasi adapter ProductModel (typeId: 0).
     if (!Hive.isAdapterRegistered(0)) {
       Hive.registerAdapter(ProductModelAdapter());
     }
 
-    // Box dibuka sebelum runApp(), sehingga siap dipakai seluruh fitur.
+    // Registrasi adapter CartItemModel (typeId: 1).
+    if (!Hive.isAdapterRegistered(1)) {
+      Hive.registerAdapter(CartItemModelAdapter());
+    }
+
+    // Membuka box katalog produk.
     if (!Hive.isBoxOpen(HiveBoxes.products)) {
       await Hive.openBox<ProductModel>(HiveBoxes.products);
     }
 
+    // Membuka box Wishlist.
     if (!Hive.isBoxOpen(HiveBoxes.wishlist)) {
       await Hive.openBox<ProductModel>(HiveBoxes.wishlist);
+    }
+
+    // Membuka box Cart.
+    if (!Hive.isBoxOpen(HiveBoxes.cart)) {
+      await Hive.openBox<CartItemModel>(HiveBoxes.cart);
     }
 
     return this;

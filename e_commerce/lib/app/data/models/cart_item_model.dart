@@ -1,8 +1,19 @@
+
+import 'package:hive_ce/hive.dart';
+
 import 'product_model.dart';
 
+part 'cart_item_model.g.dart';
+
+@HiveType(typeId: 1)
 class CartItemModel {
+  @HiveField(0)
   final ProductModel product;
+
+  @HiveField(1)
   final int selectedSize;
+
+  @HiveField(2)
   int quantity;
 
   CartItemModel({
@@ -11,13 +22,10 @@ class CartItemModel {
     this.quantity = 1,
   });
 
-  // ID unik berdasarkan produk dan ukuran.
   String get id => '${product.id}_$selectedSize';
 
-  // Total harga produk berdasarkan kuantitas.
   int get subtotal => product.price * quantity;
 
-  // Format subtotal ke Rupiah.
   String get formattedSubtotal {
     final formatted = subtotal.toString().replaceAllMapped(
       RegExp(r'\B(?=(\d{3})+(?!\d))'),
@@ -27,16 +35,16 @@ class CartItemModel {
     return 'Rp $formatted';
   }
 
-  // Konversi Map menjadi CartItemModel.
   factory CartItemModel.fromMap(Map<String, dynamic> map) {
     return CartItemModel(
-      product: ProductModel.fromMap(Map<String, dynamic>.from(map['product'])),
+      product: ProductModel.fromMap(
+        Map<String, dynamic>.from(map['product']),
+      ),
       selectedSize: (map['selectedSize'] as num).toInt(),
       quantity: (map['quantity'] as num?)?.toInt() ?? 1,
     );
   }
 
-  // Konversi CartItemModel menjadi Map.
   Map<String, dynamic> toMap() {
     return {
       'product': product.toMap(),
