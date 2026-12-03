@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -7,20 +8,9 @@ import 'package:e_commerce/app/routes/app_pages.dart';
 class LoginController extends GetxController {
   final formKey = GlobalKey<FormState>();
 
-  late final TextEditingController emailController;
-  late final TextEditingController passwordController;
-
   final isPasswordHidden = true.obs;
   final isLoading = false.obs;
   final rememberMe = true.obs;
-
-  @override
-  void onInit() {
-    super.onInit();
-
-    emailController = TextEditingController();
-    passwordController = TextEditingController();
-  }
 
   String? validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
@@ -58,27 +48,17 @@ class LoginController extends GetxController {
     isPasswordHidden.toggle();
   }
 
-  Future<void> login() async {
+  Future<void> login({required String email, required String password}) async {
     if (isLoading.value) return;
-
-    if (formKey.currentState?.validate() != true) {
-      return;
-    }
 
     isLoading.value = true;
 
     try {
-      // Simulasi proses login.
-      await Future.delayed(const Duration(seconds: 1));
-
-      // Simpan status autentikasi.
       final authService = Get.find<AuthService>();
-      await authService.login();
 
-      // Ambil halaman tujuan sebelum menghapus redirect route.
-      final String? targetRoute = authService.redirectRoute;
+      await authService.login(email: email.trim(), password: password);
 
-      // Bersihkan redirect route setelah berhasil diambil.
+      final targetRoute = authService.redirectRoute;
       await authService.clearRedirectRoute();
 
       Get.snackbar(
@@ -87,28 +67,25 @@ class LoginController extends GetxController {
         snackPosition: SnackPosition.BOTTOM,
       );
 
-      // Kembali ke halaman yang sebelumnya ingin dibuka.
       if (targetRoute != null && targetRoute.isNotEmpty) {
         Get.offAllNamed(targetRoute);
       } else {
         Get.offAllNamed(Routes.HOME);
       }
+    } on FirebaseAuthException catch (error) {
+      Get.snackbar(
+        'Login Gagal',
+        AuthService.getAuthErrorMessage(error),
+        snackPosition: SnackPosition.BOTTOM,
+      );
     } catch (error) {
       Get.snackbar(
         'Login Gagal',
-        'Terjadi kesalahan saat memproses login.',
+        'Terjadi kesalahan. Silakan coba lagi.',
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {
       isLoading.value = false;
     }
-  }
-
-  @override
-  void onClose() {
-    emailController.dispose();
-    passwordController.dispose();
-
-    super.onClose();
   }
 }

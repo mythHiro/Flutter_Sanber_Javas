@@ -1,15 +1,25 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService extends GetxService {
-  static const String _isLoggedInKey = 'is_logged_in';
   static const String _redirectRouteKey = 'redirect_route';
 
-  late SharedPreferences _prefs;
+  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
 
+  late SharedPreferences _prefs;
+  StreamSubscription<User?>? _authSubscription;
+
+  final Rxn<User> currentUser = Rxn<User>();
   final RxBool isLoggedIn = false.obs;
 
   String? _redirectRoute;
+
+  User? get user => currentUser.value;
+  String? get uid => currentUser.value?.uid;
+  String? get email => currentUser.value?.email;
 
   String? get redirectRoute =>
       _redirectRoute ?? _prefs.getString(_redirectRouteKey);
@@ -17,22 +27,44 @@ class AuthService extends GetxService {
   Future<AuthService> init() async {
     _prefs = await SharedPreferences.getInstance();
 
-    isLoggedIn.value = _prefs.getBool(_isLoggedInKey) ?? false;
+    // Ambil sesi Firebase yang masih aktif.
+    currentUser.value = _firebaseAuth.currentUser;
+    isLoggedIn.value = currentUser.value != null;
+
+    // Pantau perubahan status autentikasi secara realtime.
+    _authSubscription = _firebaseAuth.authStateChanges().listen((user) {
+      currentUser.value = user;
+      isLoggedIn.value = user != null;
+    });
+
     _redirectRoute = _prefs.getString(_redirectRouteKey);
 
     return this;
   }
 
-  Future<void> login() async {
-    await _prefs.setBool(_isLoggedInKey, true);
-    isLoggedIn.value = true;
+  Future<UserCredential> register({
+    required String email,
+    required String password,
+  }) {
+    return _firebaseAuth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+  }
+
+  Future<UserCredential> login({
+    required String email,
+    required String password,
+  }) {
+    return _firebaseAuth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
   }
 
   Future<void> logout() async {
-    await _prefs.setBool(_isLoggedInKey, false);
+    await _firebaseAuth.signOut();
     await clearRedirectRoute();
-
-    isLoggedIn.value = false;
   }
 
   Future<void> saveRedirectRoute(String route) async {
@@ -43,5 +75,38 @@ class AuthService extends GetxService {
   Future<void> clearRedirectRoute() async {
     _redirectRoute = null;
     await _prefs.remove(_redirectRouteKey);
+  }
+
+  static String getAuthErrorMessage(FirebaseAuthException error) {
+    switch (error.code) {
+      case 'email-already-in-use':
+        return 'Email sudah terdaftar. Silakan gunakan email lain.';
+      case 'invalid-email':
+        return 'Format email tidak valid.';
+      case 'weak-password':
+        return 'Password terlalu lemah. Gunakan password yang lebih kuat.';
+      case 'user-not-found':
+        return 'Akun dengan email tersebut tidak ditemukan.';
+      case 'wrong-password':
+        return 'Password yang kamu masukkan salah.';
+      case 'invalid-credential':
+        return 'Email atau password salah.';
+      case 'user-disabled':
+        return 'Akun ini telah dinonaktifkan.';
+      case 'too-many-requests':
+        return 'Terlalu banyak percobaan. Coba lagi nanti.';
+      case 'network-request-failed':
+        return 'Koneksi internet bermasalah. Periksa jaringanmu.';
+      case 'operation-not-allowed':
+        return 'Metode autentikasi belum diaktifkan di Firebase.';
+      default:
+        return 'Terjadi kesalahan autentikasi. Silakan coba lagi.';
+    }
+  }
+
+  @override
+  void onClose() {
+    _authSubscription?.cancel();
+    super.onClose();
   }
 }

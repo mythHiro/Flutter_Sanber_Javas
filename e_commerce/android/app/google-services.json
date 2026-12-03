@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "714339234921",
+    "project_id": "kicksstore-8f94d",
+    "storage_bucket": "kicksstore-8f94d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:714339234921:android:ad2ca030b89c2ab2d7def8",
+        "android_client_info": {
+          "package_name": "com.ecommerce.e_commerce"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "714339234921-mogi9vqoe0tl5c9ui5hone10oa29q20k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCG_zYbxwwh1l9OtgpzUNURO00ObZy8OJI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "714339234921-mogi9vqoe0tl5c9ui5hone10oa29q20k.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "714339234921-on5npsaf874qnu9gjajsl09o6srop8rd.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.ecommerce.eCommerce"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,11 +1,57 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import 'package:e_commerce/app/core/theme/app_colors.dart';
 import 'package:e_commerce/app/routes/app_pages.dart';
+
 import '../controllers/login_controller.dart';
 
-class LoginView extends GetView<LoginController> {
+class LoginView extends StatefulWidget {
   const LoginView({super.key});
+
+  @override
+  State<LoginView> createState() => _LoginViewState();
+}
+
+class _LoginViewState extends State<LoginView> {
+  late final TextEditingController emailController;
+  late final TextEditingController passwordController;
+
+  late final LoginController controller;
+
+  @override
+  void initState() {
+    super.initState();
+
+    controller = Get.find<LoginController>();
+
+    emailController = TextEditingController();
+    passwordController = TextEditingController();
+
+    final arguments = Get.arguments;
+
+    if (arguments is Map && arguments['email'] is String) {
+      emailController.text = arguments['email'] as String;
+    }
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
+
+  void submitLogin() {
+    if (controller.formKey.currentState?.validate() != true) {
+      return;
+    }
+
+    controller.login(
+      email: emailController.text.trim(),
+      password: passwordController.text,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +70,6 @@ class LoginView extends GetView<LoginController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header Brand Toko
               Center(
                 child: Container(
                   padding: const EdgeInsets.all(16),
@@ -40,6 +85,7 @@ class LoginView extends GetView<LoginController> {
                 ),
               ),
               const SizedBox(height: 24),
+
               Text(
                 'Selamat Datang Kembali 👋',
                 style: TextStyle(
@@ -51,6 +97,7 @@ class LoginView extends GetView<LoginController> {
                 ),
               ),
               const SizedBox(height: 8),
+
               Text(
                 'Masuk ke akunmu untuk melanjutkan belanja sneakers favorit.',
                 style: TextStyle(
@@ -62,7 +109,6 @@ class LoginView extends GetView<LoginController> {
               ),
               const SizedBox(height: 32),
 
-              // Form Input Email & Password
               Form(
                 key: controller.formKey,
                 autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -80,8 +126,9 @@ class LoginView extends GetView<LoginController> {
                       ),
                     ),
                     const SizedBox(height: 8),
+
                     TextFormField(
-                      controller: controller.emailController,
+                      controller: emailController,
                       validator: controller.validateEmail,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
@@ -102,9 +149,10 @@ class LoginView extends GetView<LoginController> {
                       ),
                     ),
                     const SizedBox(height: 8),
+
                     Obx(
                       () => TextFormField(
-                        controller: controller.passwordController,
+                        controller: passwordController,
                         validator: controller.validatePassword,
                         obscureText: controller.isPasswordHidden.value,
                         decoration: InputDecoration(
@@ -126,7 +174,6 @@ class LoginView extends GetView<LoginController> {
               ),
               const SizedBox(height: 12),
 
-              // Remember Me & Forgot Password
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -135,8 +182,9 @@ class LoginView extends GetView<LoginController> {
                       Obx(
                         () => Checkbox(
                           value: controller.rememberMe.value,
-                          onChanged: (val) =>
-                              controller.rememberMe.value = val ?? false,
+                          onChanged: (value) {
+                            controller.rememberMe.value = value ?? false;
+                          },
                           activeColor: AppColors.primary,
                         ),
                       ),
@@ -169,14 +217,11 @@ class LoginView extends GetView<LoginController> {
               ),
               const SizedBox(height: 24),
 
-              // Tombol Masuk Akun
               Obx(
                 () => SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: controller.isLoading.value
-                        ? null
-                        : controller.login,
+                    onPressed: controller.isLoading.value ? null : submitLogin,
                     child: controller.isLoading.value
                         ? const SizedBox(
                             width: 22,
@@ -192,7 +237,6 @@ class LoginView extends GetView<LoginController> {
               ),
               const SizedBox(height: 28),
 
-              // Link ke Halaman Registrasi
               Center(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

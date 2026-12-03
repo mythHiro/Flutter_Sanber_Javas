@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:e_commerce/app/core/theme/app_colors.dart';
+import 'package:e_commerce/app/data/local/auth_service.dart';
 import 'package:e_commerce/app/data/local/storage_service.dart';
 import 'package:e_commerce/app/routes/app_pages.dart';
 
@@ -17,10 +18,8 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
     final screenWidth = MediaQuery.sizeOf(context).width;
     final isCompact = screenWidth < 600;
-
     final cartController = Get.find<CartController>();
 
     return Scaffold(
@@ -66,7 +65,6 @@ class HomeView extends GetView<HomeController> {
           ],
         ),
         actions: [
-          // Tombol aksi untuk layar lebar.
           if (!isCompact) ...[
             IconButton(
               tooltip: 'Wishlist Favorit',
@@ -90,7 +88,6 @@ class HomeView extends GetView<HomeController> {
             ),
           ],
 
-          // Menu popup untuk layar sempit.
           if (isCompact)
             PopupMenuButton<String>(
               tooltip: 'Menu lainnya',
@@ -146,7 +143,14 @@ class HomeView extends GetView<HomeController> {
               ],
             ),
 
-          // Keranjang tetap tersedia di semua ukuran layar.
+          // Tombol akun Firebase.
+          IconButton(
+            tooltip: 'Akun Saya',
+            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: _showAccountSheet,
+          ),
+
+          // Keranjang.
           Stack(
             alignment: Alignment.center,
             children: [
@@ -193,7 +197,6 @@ class HomeView extends GetView<HomeController> {
         ],
       ),
 
-      // Pull-to-refresh.
       body: RefreshIndicator(
         onRefresh: controller.fetchProducts,
         child: SingleChildScrollView(
@@ -202,7 +205,6 @@ class HomeView extends GetView<HomeController> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Search bar.
               TextField(
                 decoration: InputDecoration(
                   hintText: 'Cari sneakers favoritmu...',
@@ -223,11 +225,9 @@ class HomeView extends GetView<HomeController> {
               ),
               const SizedBox(height: 16),
 
-              // Banner promosi.
               const PromoBanner(),
               const SizedBox(height: 20),
 
-              // Filter kategori reaktif.
               SizedBox(
                 height: 38,
                 child: Obx(() {
@@ -289,7 +289,6 @@ class HomeView extends GetView<HomeController> {
               ),
               const SizedBox(height: 20),
 
-              // Judul katalog dan jumlah produk.
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -318,18 +317,15 @@ class HomeView extends GetView<HomeController> {
               ),
               const SizedBox(height: 12),
 
-              // Grid produk, loading, dan error state.
               Obx(() {
                 final products = controller.filteredProducts;
                 final isLoading = controller.isLoading.value;
                 final errorMessage = controller.errorMessage.value;
 
-                // Shimmer ketika loading awal.
                 if (isLoading && controller.products.isEmpty) {
                   return const ProductGridShimmer(itemCount: 4);
                 }
 
-                // Error ketika tidak ada produk yang bisa ditampilkan.
                 if (errorMessage.isNotEmpty && controller.products.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 32),
@@ -360,7 +356,6 @@ class HomeView extends GetView<HomeController> {
                   );
                 }
 
-                // Katalog kosong.
                 if (products.isEmpty) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 40),
@@ -370,9 +365,7 @@ class HomeView extends GetView<HomeController> {
 
                 return Column(
                   children: [
-                    // Indikator ketika refresh berlangsung.
                     if (isLoading) const LinearProgressIndicator(),
-
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
@@ -427,6 +420,214 @@ class HomeView extends GetView<HomeController> {
           ),
         ),
       ),
+    );
+  }
+
+  void _showAccountSheet() {
+    final authService = Get.find<AuthService>();
+
+    Get.bottomSheet(
+      Material(
+        color: Get.theme.colorScheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+          child: SafeArea(
+            child: Obx(() {
+              final user = authService.currentUser.value;
+              final isLoggedIn = user != null;
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade400,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: AppColors.primary.withValues(
+                          alpha: 0.12,
+                        ),
+                        child: const Icon(
+                          Icons.person_rounded,
+                          color: AppColors.primary,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isLoggedIn
+                                  ? (user.displayName ?? 'Pengguna KicksStore')
+                                  : 'Pengunjung',
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              user?.email ?? 'Belum masuk ke akun',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Get.theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.65),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isLoggedIn
+                          ? AppColors.success.withValues(alpha: 0.10)
+                          : Colors.orange.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          isLoggedIn
+                              ? Icons.verified_user_rounded
+                              : Icons.info_outline_rounded,
+                          size: 18,
+                          color: isLoggedIn ? AppColors.success : Colors.orange,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          isLoggedIn
+                              ? 'Terautentikasi dengan Firebase'
+                              : 'Kamu belum login',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isLoggedIn
+                                ? AppColors.success
+                                : Colors.orange,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  const Text(
+                    'Aktivitas Saya',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 10),
+
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.receipt_long_rounded),
+                    title: const Text('Riwayat Pesanan'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(Routes.ORDERS);
+                    },
+                  ),
+
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.favorite_border_rounded),
+                    title: const Text('Wishlist Favorit'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Get.back();
+                      Get.toNamed(Routes.WISHLIST);
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  if (isLoggedIn)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.logout_rounded),
+                        label: const Text('Keluar dari Akun'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        onPressed: () async {
+                          Get.back();
+
+                          final confirmed = await Get.dialog<bool>(
+                            AlertDialog(
+                              title: const Text('Konfirmasi Logout'),
+                              content: const Text(
+                                'Apakah kamu yakin ingin keluar dari akun?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Get.back(result: false),
+                                  child: const Text('Batal'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Get.back(result: true),
+                                  child: const Text('Logout'),
+                                ),
+                              ],
+                            ),
+                          );
+
+                          if (confirmed == true) {
+                            await authService.logout();
+                            Get.offAllNamed(Routes.LOGIN);
+                          }
+                        },
+                      ),
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.login_rounded),
+                        label: const Text('Masuk ke Akun'),
+                        onPressed: () {
+                          Get.back();
+                          Get.toNamed(Routes.LOGIN);
+                        },
+                      ),
+                    ),
+                ],
+              );
+            }),
+          ),
+        ),
+      ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
     );
   }
 }
